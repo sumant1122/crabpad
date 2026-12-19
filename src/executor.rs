@@ -726,3 +726,142 @@ fn remove_dependency_toml(toml: &str, name: &str) -> String {
     result.push('\n');
     result
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn splits_items_and_stmts_with_attrs() {
+        let code = r#"use std::collections::HashMap;
+#[derive(Debug)]
+struct Point {
+    x: i32,
+    y: i32,
+}
+fn add(a: i32, b: i32) -> i32 {
+    a + b
+}
+let p = Point { x: 1, y: 2 };
+println!("{p:?}");"#;
+
+        let (items, stmts) = split_items_and_stmts(code);
+        assert!(items.contains("use std::collections::HashMap;"));
+        assert!(items.contains("#[derive(Debug)]"));
+        assert!(items.contains("struct Point"));
+        assert!(items.contains("fn add(a: i32, b: i32) -> i32"));
+        assert!(!items.contains("let p = Point"));
+        assert!(stmts.contains("let p = Point { x: 1, y: 2 };"));
+        assert!(stmts.contains("println!(\"{p:?}\");"));
+    }
+
+    #[test]
+    fn extracts_stdout_after_marker() {
+        let raw = "old output\n__CRABPAD_CELL_START_2__\nnew output\n";
+        assert_eq!(
+            extract_after_marker(raw, "__CRABPAD_CELL_START_2__"),
+            "new output\n"
+        );
+        assert_eq!(
+            extract_after_marker("no marker here\n", "__MISSING__"),
+            "no marker here\n"
+        );
+        assert_eq!(
+            extract_after_marker("before\n__M__\n", "__M__"),
+            ""
+        );
+    }
+
+    #[test]
+    fn builds_session_source_with_items_and_marker() {
+        let src = build_session_source(
+            &["struct A;".to_string()],
+            &["let x = 1;".to_string()],
+            "struct B;",
+            "println!(\"{x}\");",
+            "__MARK__",
+        );
+        assert!(src.contains("struct A;"));
+        assert!(src.contains("struct B;"));
+        assert!(src.contains("let x = 1;\nprintln!(\"__MARK__\");\nprintln!(\"{x}\");"));
+    }
+
+    #[test]
+    fn detects_fn_main() {
+        assert!(!has_fn_main("let x = 1;\n// fn main() {}"));
+        assert!(has_fn_main("fn main() {\n    println!(\"hi\");\n}"));
+        assert!(has_fn_main("pub fn main() {}"));
+        assert!(has_fn_main("async fn main() {}"));
+    }
+
+    #[test]
+    fn parses_dep_input_variants() {
+        assert_eq!(
+            parse_dep_input(r#"rand = "0.8""#).unwrap(),
+            ("rand".to_string(), Some("\"0.8\"".to_string()))
+        );
+        assert_eq!(
+            parse_dep_input(":dep rand = 0.8").unwrap(),
+            ("rand".to_string(), Some("\"0.8\"".to_string()))
+        );
+        assert_eq!(
+            parse_dep_input(r#"serde = { version = "1", features = ["derive"] }"#).unwrap(),
+            (
+                "serde".to_string(),
+                Some(r#"{ version = "1", features = ["derive"] }"#.to_string())
+            )
+        );
+        assert_eq!(parse_dep_input("tokio").unwrap(), ("tokio".to_string(), None));
+
+        assert!(parse_dep_input("").is_err());
+        assert!(parse_dep_input("rand = \"0.8\"\n[profile]").is_err());
+        assert!(parse_dep_input("bad/crate = \"1.0\"").is_err());
+    }
+
+    #[test]
+    fn upserts_parses_and_removes_dependencies_toml() {
+        let added = upsert_dependency_toml(DEFAULT_CARGO_TOML, "rand", "\"0.8\"");
+        assert!(added.contains("rand = \"0.8\""));
+
+        let updated = upsert_dependency_toml(&added, "rand", "\"0.9\"");
+        assert!(updated.contains("rand = \"0.9\""));
+        assert!(!updated.contains("rand = \"0.8\""));
+
+        let parsed = parse_dependencies_from_toml(&updated);
+        assert_eq!(
+            parsed,
+            vec![DependencySpec {
+                name: "rand".to_string(),
+                spec: "rand = \"0.9\"".to_string(),
+            }]
+        );
+
+        let removed = remove_dependency_toml(&updated, "rand");
+        assert!(parse_dependencies_from_toml(&removed).is_empty());
+    }
+
+    #[tokio::test]
+    async fn stateful_session_persists_and_rolls_back_errors() {
+        let tmp_dir = PathBuf::from(format!("target/crabpad_exec_test_{}", std::process::id()));
+        let exec = RustExecutor::new(&tmp_dir, Duration::from_secs(30));
+
+        let c1 = exec.execute("let x = 10 + 32;\nprintln!(\"x={x}\");").await;
+        assert!(c1.result.success, "cell 1 failed: {}", c1.result.stderr);
+        assert_eq!(c1.result.stdout, "x=42\n");
+
+        let c2 = exec.execute("println!(\"from2={x}\");").await;
+        assert!(c2.result.success, "cell 2 failed: {}", c2.result.stderr);
+        assert_eq!(c2.result.stdout, "from2=42\n");
+
+        let bad = exec.execute("let broken =").await;
+        assert!(!bad.result.success);
+
+        let c3 = exec.execute("println!(\"still={x}\");").await;
+        assert!(c3.result.success, "cell 3 failed: {}", c3.result.stderr);
+        assert_eq!(c3.result.stdout, "still=42\n");
+
+        exec.reset().await.unwrap();
+        assert!(exec.execute("println!(\"{x}\");").await.result.success == false);
+        let _ = fs::remove_dir_all(&tmp_dir).await;
+    }
+}

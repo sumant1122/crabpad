@@ -290,3 +290,25 @@ fn notebook_file_path(name: Option<&str>) -> PathBuf {
     };
     PathBuf::from(format!("{base}.crabpad.json"))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sanitizes_notebook_file_path() {
+        assert_eq!(notebook_file_path(None), PathBuf::from("notebook.crabpad.json"));
+        assert_eq!(
+            notebook_file_path(Some("demo.crabpad.json")),
+            PathBuf::from("demo.crabpad.json")
+        );
+        assert_eq!(
+            notebook_file_path(Some("../../etc/passwd")),
+            PathBuf::from("etcpasswd.crabpad.json")
+        );
+        assert_eq!(
+            notebook_file_path(Some("///...")),
+            PathBuf::from("notebook.crabpad.json")
+        );
+    }
+}

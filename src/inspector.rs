@@ -518,4 +518,62 @@ mod tests {
         assert_eq!(count.memory_kind, "stack");
         assert_eq!(snap.events.len(), 2);
     }
+
+    #[test]
+    fn detects_mutable_borrow_and_ignores_comments() {
+        let code = r#"
+            // let ghost = String::from("nope");
+            let mut data = vec![1, 2];
+            let mr = &mut data; // mutable ref
+            let copy_val = 7;
+            let copy_2 = copy_val;
+        "#;
+        let snap = analyze_code(code);
+        assert!(snap.vars.iter().all(|v| v.name != "ghost"));
+        let mr = snap.vars.iter().find(|v| v.name == "mr").unwrap();
+        assert_eq!(mr.memory_kind, "borrow");
+        assert_eq!(mr.borrow_kind.as_deref(), Some("mutable"));
+        assert_eq!(mr.borrows_from.as_deref(), Some("data"));
+
+        let copy_val = snap.vars.iter().find(|v| v.name == "copy_val").unwrap();
+        assert!(!copy_val.moved, "Copy primitives should not be marked moved");
+        assert!(snap.events.iter().any(|e| e.kind == "mutable_borrow"));
+    }
+
+    #[test]
+    fn handles_shadowing_and_explicit_annotations() {
+        let code = r#"
+            let v: Vec<i32> = Vec::new();
+            let v = 99;
+            let flag: bool = true;
+        "#;
+        let snap = analyze_code(code);
+        assert_eq!(snap.vars.len(), 2);
+        let v = snap.vars.iter().find(|x| x.name == "v").unwrap();
+        assert_eq!(v.ty, "i32");
+        assert_eq!(v.memory_kind, "stack");
+        let flag = snap.vars.iter().find(|x| x.name == "flag").unwrap();
+        assert_eq!(flag.ty, "bool");
+    }
+
+    #[test]
+    fn merges_live_vars_with_moved_bindings() {
+        let code = r#"
+            let s1 = String::from("hi");
+            let s2 = s1;
+        "#;
+        let live = vec![("s2".to_string(), "String".to_string())];
+        let snap = analyze_with_live_vars(code, &live);
+        assert_eq!(snap.vars.len(), 2);
+        assert!(snap.vars.iter().any(|v| v.name == "s1" && v.moved));
+        assert!(snap.vars.iter().any(|v| v.name == "s2" && !v.moved));
+    }
+
+    #[test]
+    fn classifies_arrays_tuples_and_smart_pointers() {
+        assert_eq!(classify_type("[i32; 4]"), ("stack (array)", "stack"));
+        assert_eq!(classify_type("(i32, bool)"), ("stack (tuple)", "stack"));
+        assert_eq!(classify_type("Box<i32>"), ("heap-allocated (owned)", "heap"));
+        assert_eq!(classify_type("HashMap<String, usize>"), ("heap-allocated (owned)", "heap"));
+    }
 }
