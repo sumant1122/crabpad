@@ -230,11 +230,572 @@
       background: var(--err-soft);
     }
 
+    /* Workspace layout (Notebook + Right Inspector Sidebar) */
+    .workspace {
+      display: flex;
+      align-items: flex-start;
+      max-width: 1440px;
+      margin: 0 auto;
+    }
+
+    .workspace-main {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .inspector-sidebar {
+      width: 390px;
+      flex: 0 0 390px;
+      position: sticky;
+      top: 57px;
+      height: calc(100vh - 57px);
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-surface);
+      border-left: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    .inspector-sidebar.hidden {
+      display: none;
+    }
+
+    .inspector-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(15, 17, 23, 0.55);
+    }
+
+    .inspector-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 650;
+      color: var(--text);
+    }
+
+    .inspector-tabs {
+      display: flex;
+      gap: 4px;
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-editor);
+    }
+
+    .inspector-tab {
+      flex: 1;
+      justify-content: center;
+      padding: 5px 8px;
+      font-size: 12px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+    }
+
+    .inspector-tab.active {
+      background: var(--bg-surface);
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+
+    .inspector-demo-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(224, 108, 58, 0.06);
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .inspector-content {
+      flex: 1 1 auto;
+      overflow-y: auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .inspector-empty {
+      padding: 20px 12px;
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--text-subtle);
+      border: 1px dashed var(--border);
+      border-radius: 8px;
+    }
+
+    /* Variable cards */
+    .var-card {
+      padding: 9px 11px;
+      border-radius: 8px;
+      background: var(--bg-editor);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .var-card.moved {
+      opacity: 0.62;
+      border-style: dashed;
+      border-color: rgba(248, 81, 73, 0.45);
+    }
+
+    .var-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .var-name {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .var-card.moved .var-name {
+      text-decoration: line-through;
+      color: var(--text-muted);
+    }
+
+    .mem-tag {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 2px 6px;
+      border-radius: 999px;
+    }
+
+    .mem-tag.stack {
+      color: #79c0ff;
+      background: rgba(88, 166, 255, 0.14);
+      border: 1px solid rgba(88, 166, 255, 0.35);
+    }
+
+    .mem-tag.heap {
+      color: #f3b89c;
+      background: var(--accent-soft);
+      border: 1px solid rgba(224, 108, 58, 0.4);
+    }
+
+    .mem-tag.borrow {
+      color: #d2a8ff;
+      background: rgba(188, 140, 255, 0.14);
+      border: 1px solid rgba(188, 140, 255, 0.38);
+    }
+
+    .var-type-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .var-type-badge {
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.05);
+      color: #c9d1d9;
+    }
+
+    .var-status-note {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: #ff948d;
+    }
+
+    .var-status-note.borrow-note {
+      color: #d2a8ff;
+    }
+
+    /* Memory View (Stack vs Heap SVG diagram) */
+    .events-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .event-pill {
+      padding: 5px 8px;
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      border: 1px solid var(--border);
+    }
+
+    .event-pill.move {
+      color: #ffb8a8;
+      background: rgba(224, 108, 58, 0.12);
+      border-color: rgba(224, 108, 58, 0.4);
+    }
+
+    .event-pill.immutable_borrow {
+      color: #d2a8ff;
+      background: rgba(188, 140, 255, 0.1);
+      border-color: rgba(188, 140, 255, 0.35);
+    }
+
+    .event-pill.mutable_borrow {
+      color: #e3b341;
+      background: rgba(210, 153, 34, 0.12);
+      border-color: rgba(210, 153, 34, 0.38);
+    }
+
+    .mem-stage {
+      position: relative;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 28px;
+      padding: 10px 8px 14px;
+      border-radius: 8px;
+      background: var(--bg-editor);
+      border: 1px solid var(--border);
+    }
+
+    .mem-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      overflow: visible;
+    }
+
+    .mem-col {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+      position: relative;
+      z-index: 1;
+    }
+
+    .mem-col-title {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-subtle);
+      padding-bottom: 4px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .mem-box {
+      border-radius: 7px;
+      padding: 7px 8px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      word-break: break-word;
+    }
+
+    .mem-box.stack {
+      border-left: 3px solid #58a6ff;
+    }
+
+    .mem-box.heap-ptr {
+      border-left: 3px solid var(--accent);
+    }
+
+    .mem-box.borrow {
+      border-left: 3px solid #bc8cff;
+    }
+
+    .mem-box.moved {
+      opacity: 0.52;
+      border-style: dashed;
+      border-color: rgba(248, 81, 73, 0.55);
+      border-left: 3px dashed var(--err);
+    }
+
+    .mem-box.heap-block {
+      border-left: 3px solid var(--accent);
+      background: rgba(224, 108, 58, 0.08);
+      border-color: rgba(224, 108, 58, 0.38);
+    }
+
+    .mem-box-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .mem-box-sub {
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    .mem-slots {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 2px;
+      margin-top: 2px;
+      font-size: 9.5px;
+      text-align: center;
+    }
+
+    .mem-slot {
+      padding: 2px 3px;
+      border-radius: 3px;
+      background: rgba(255, 255, 255, 0.05);
+      color: #c9d1d9;
+    }
+
+    .mem-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 10.5px;
+      color: var(--text-subtle);
+      padding-top: 2px;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .legend-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 2px;
+    }
+
+    @media (max-width: 1040px) {
+      .workspace { flex-direction: column; }
+      .inspector-sidebar {
+        width: 100%;
+        flex: none;
+        position: static;
+        height: auto;
+        border-left: none;
+        border-top: 1px solid var(--border);
+      }
+    }
+
+    /* Collapsible Dependencies Bar */
+    .deps-bar {
+      max-width: 960px;
+      margin: 14px auto 0;
+      padding: 0 20px;
+    }
+
+    .deps-panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .deps-summary {
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 14px;
+      cursor: pointer;
+      user-select: none;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      transition: background 0.12s ease, color 0.12s ease;
+    }
+
+    .deps-summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .deps-summary:hover {
+      background: var(--bg-surface-hover);
+      color: var(--text);
+    }
+
+    .deps-summary-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .deps-chevron {
+      display: inline-block;
+      font-size: 10px;
+      transition: transform 0.15s ease;
+      color: var(--text-subtle);
+    }
+
+    .deps-panel[open] .deps-chevron {
+      transform: rotate(90deg);
+    }
+
+    .deps-count {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-subtle);
+    }
+
+    .deps-count.has-deps {
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .deps-body {
+      padding: 10px 14px 12px;
+      border-top: 1px solid var(--border);
+      background: rgba(15, 17, 23, 0.45);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .deps-form {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .deps-input {
+      flex: 1 1 260px;
+      min-width: 0;
+      padding: 6px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg-editor);
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      outline: none;
+    }
+
+    .deps-input:focus {
+      border-color: var(--accent-border);
+    }
+
+    .deps-status {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-family: var(--font-mono);
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 180px;
+      overflow-y: auto;
+    }
+
+    .deps-status.show {
+      display: flex;
+    }
+
+    .deps-status.loading {
+      color: var(--warn);
+      background: var(--warn-soft);
+      border: 1px solid rgba(210, 153, 34, 0.35);
+    }
+
+    .deps-status.ok {
+      color: var(--ok);
+      background: var(--ok-soft);
+      border: 1px solid rgba(63, 185, 80, 0.35);
+    }
+
+    .deps-status.err {
+      display: block;
+      color: #ff948d;
+      background: var(--err-soft);
+      border: 1px solid rgba(248, 81, 73, 0.35);
+    }
+
+    .spinner {
+      width: 13px;
+      height: 13px;
+      border: 2px solid rgba(210, 153, 34, 0.3);
+      border-top-color: var(--warn);
+      border-radius: 50%;
+      animation: spin 0.75s linear infinite;
+      flex-shrink: 0;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .deps-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .deps-empty {
+      font-size: 12px;
+      color: var(--text-subtle);
+      font-style: italic;
+    }
+
+    .dep-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 6px 3px 9px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      border: 1px solid rgba(224, 108, 58, 0.35);
+      color: #f3b89c;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+    }
+
+    .dep-chip-remove {
+      padding: 0 4px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 13px;
+      line-height: 1;
+      border-radius: 999px;
+    }
+
+    .dep-chip-remove:hover:not(:disabled) {
+      color: var(--err);
+      background: rgba(248, 81, 73, 0.16);
+    }
+
     /* Main Notebook Container */
     .notebook {
       max-width: 960px;
       margin: 0 auto;
-      padding: 24px 20px 80px;
+      padding: 16px 20px 80px;
       display: flex;
       flex-direction: column;
       gap: 14px;
@@ -617,7 +1178,8 @@
 
     @media (max-width: 680px) {
       .topbar { padding: 10px 12px; }
-      .notebook { padding: 14px 10px 60px; }
+      .deps-bar { padding: 0 10px; }
+      .notebook { padding: 12px 10px 60px; }
       .nb-name-input { width: 100px; }
       .toolbar-divider { display: none; }
     }
@@ -648,8 +1210,44 @@
       <button id="downloadBtn" type="button" class="ghost" title="Download .crabpad.json">Export</button>
       <button id="uploadBtn" type="button" class="ghost" title="Import .crabpad.json">Import</button>
       <input id="fileInput" type="file" accept=".json,.crabpad.json" hidden />
+      <span class="toolbar-divider" aria-hidden="true"></span>
+      <button id="inspectorToggleBtn" type="button" title="Toggle Variable & Memory Inspector">Inspector</button>
     </nav>
   </header>
+
+  <div class="workspace">
+    <div class="workspace-main">
+
+  <section class="deps-bar" aria-label="External crate dependencies">
+    <details id="depsPanel" class="deps-panel">
+      <summary class="deps-summary">
+        <span class="deps-summary-left">
+          <span class="deps-chevron" aria-hidden="true">▶</span>
+          <span>Dependencies</span>
+          <span id="depsCount" class="deps-count">0 crates</span>
+        </span>
+        <span style="font-weight:400;color:var(--text-subtle);font-size:11.5px;">Add Cargo crates (e.g. <code>rand = "0.8"</code>)</span>
+      </summary>
+      <div class="deps-body">
+        <form id="depsForm" class="deps-form">
+          <input
+            id="depInput"
+            class="deps-input"
+            type="text"
+            placeholder='rand = "0.8" or :dep serde = { version = "1", features = ["derive"] }'
+            aria-label="Crate dependency specification"
+            spellcheck="false"
+            autocomplete="off"
+          />
+          <button id="addDepBtn" type="submit" class="primary">Add Crate</button>
+        </form>
+        <div id="depsStatus" class="deps-status" role="status" aria-live="polite"></div>
+        <div id="depsChips" class="deps-chips">
+          <span class="deps-empty">No external crates loaded yet.</span>
+        </div>
+      </div>
+    </details>
+  </section>
 
   <main class="notebook">
     <div id="cells" style="display:flex;flex-direction:column;gap:14px;"></div>
@@ -660,9 +1258,35 @@
     </div>
 
     <div class="hint-bar">
-      Press <kbd>Shift</kbd> + <kbd>Enter</kbd> to run a cell and advance · <kbd>Ctrl/Cmd</kbd> + <kbd>S</kbd> to save · First compile warms <code>.crabpad_tmp/target</code>
+      Press <kbd>Shift</kbd> + <kbd>Enter</kbd> to run a cell and advance · <kbd>Ctrl/Cmd</kbd> + <kbd>S</kbd> to save · Zero-install stateful Rust session (<code>.crabpad_tmp/</code>)
     </div>
   </main>
+    </div>
+
+    <aside id="inspectorSidebar" class="inspector-sidebar" aria-label="Variable and memory inspector">
+      <div class="inspector-header">
+        <div class="inspector-title">
+          <span>Inspector</span>
+          <span id="varsCount" class="deps-count">0 vars</span>
+        </div>
+        <button id="inspectorCloseBtn" type="button" class="ghost" title="Hide Inspector">×</button>
+      </div>
+
+      <div class="inspector-tabs" role="tablist" aria-label="Inspector views">
+        <button id="tabVars" type="button" class="inspector-tab active" role="tab" aria-selected="true">Variables</button>
+        <button id="tabMemory" type="button" class="inspector-tab" role="tab" aria-selected="false">Memory View</button>
+      </div>
+
+      <div class="inspector-demo-bar">
+        <span>Test moves &amp; borrows</span>
+        <button id="ownershipDemoBtn" type="button" style="padding:4px 9px;font-size:11.5px;">Try Ownership Demo</button>
+      </div>
+
+      <div id="inspectorContent" class="inspector-content">
+        <div class="inspector-empty">Run a Rust cell to inspect bindings, inferred types, and Stack/Heap ownership.</div>
+      </div>
+    </aside>
+  </div>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
@@ -677,7 +1301,7 @@ A local-first notebook for writing and running **Rust** code right in your brows
 
 - Click a **Markdown** cell (or double-click rendered text) to edit it.
 - Press **Shift + Enter** inside any cell to run it and move to the next cell.
-- Code cells run with \`cargo run\` inside \`.crabpad_tmp/\`. You can write a full \`fn main()\` or a quick snippet and it will be wrapped automatically.`,
+- Code cells run in a persistent local Rust session (no extra install required) — variables, structs, functions, and \`use\` imports stay alive across cells!`,
         preview: true,
         output: null,
         execCount: null,
@@ -686,13 +1310,11 @@ A local-first notebook for writing and running **Rust** code right in your brows
       {
         id: "cell-hello",
         type: "code",
-        content: `fn main() {
-    let language = "Rust";
-    let nums = [1, 2, 3, 4, 5];
-    let sum: i32 = nums.iter().sum();
+        content: `let language = "Rust";
+let nums = vec![1, 2, 3, 4, 5];
+let sum: i32 = nums.iter().sum();
 
-    println!("Hello, {language}! Sum of {nums:?} = {sum}");
-}`,
+println!("Hello, {language}! Sum of {nums:?} = {sum}");`,
         preview: false,
         output: null,
         execCount: null,
@@ -705,6 +1327,8 @@ A local-first notebook for writing and running **Rust** code right in your brows
     let activeCellId = cells[1].id;
     const editors = new Map();
     let toastTimer = null;
+    let inspection = { vars: [], events: [] };
+    let inspectorTab = "vars";
 
     function uid() {
       return "cell-" + Math.random().toString(36).slice(2, 10);
@@ -899,6 +1523,13 @@ A local-first notebook for writing and running **Rust** code right in your brows
           success: Boolean(data.success),
           duration_ms: typeof data.duration_ms === "number" ? data.duration_ms : null
         };
+        if (Array.isArray(data.vars)) {
+          inspection = {
+            vars: data.vars,
+            events: Array.isArray(data.events) ? data.events : []
+          };
+          renderInspector();
+        }
       } catch (err) {
         cell.running = false;
         cell.execCount = nextExecNumber++;
@@ -931,6 +1562,457 @@ A local-first notebook for writing and running **Rust** code right in your brows
       }
     }
 
+    let loadedDeps = [];
+    let depBusy = false;
+
+    function renderDeps() {
+      const countEl = document.getElementById("depsCount");
+      const chipsEl = document.getElementById("depsChips");
+      const n = loadedDeps.length;
+      countEl.textContent = n === 1 ? "1 crate" : `${n} crates`;
+      countEl.className = "deps-count" + (n > 0 ? " has-deps" : "");
+
+      chipsEl.innerHTML = "";
+      if (n === 0) {
+        const empty = document.createElement("span");
+        empty.className = "deps-empty";
+        empty.textContent = "No external crates loaded yet.";
+        chipsEl.appendChild(empty);
+        return;
+      }
+
+      loadedDeps.forEach((dep) => {
+        const chip = document.createElement("span");
+        chip.className = "dep-chip";
+
+        const label = document.createElement("span");
+        label.textContent = dep.spec;
+        chip.appendChild(label);
+
+        const rmBtn = document.createElement("button");
+        rmBtn.type = "button";
+        rmBtn.className = "dep-chip-remove";
+        rmBtn.textContent = "×";
+        rmBtn.title = `Remove ${dep.name}`;
+        rmBtn.disabled = depBusy;
+        rmBtn.onclick = () => removeDependency(dep.name);
+        chip.appendChild(rmBtn);
+
+        chipsEl.appendChild(chip);
+      });
+    }
+
+    function setDepsStatus(mode, text) {
+      const el = document.getElementById("depsStatus");
+      el.innerHTML = "";
+      if (!mode) {
+        el.className = "deps-status";
+        return;
+      }
+      el.className = `deps-status show ${mode}`;
+      if (mode === "loading") {
+        const spinner = document.createElement("span");
+        spinner.className = "spinner";
+        spinner.setAttribute("aria-hidden", "true");
+        el.appendChild(spinner);
+      }
+      const span = document.createElement("span");
+      span.textContent = text;
+      el.appendChild(span);
+    }
+
+    async function fetchDeps() {
+      try {
+        const res = await fetch("/api/deps");
+        const data = await res.json();
+        if (Array.isArray(data.deps)) {
+          loadedDeps = data.deps;
+          renderDeps();
+        }
+      } catch {
+        // Ignore startup fetch errors silently.
+      }
+    }
+
+    async function addDependency(event) {
+      event.preventDefault();
+      if (depBusy) return;
+
+      const input = document.getElementById("depInput");
+      const btn = document.getElementById("addDepBtn");
+      const spec = input.value.trim();
+      if (!spec) {
+        setDepsStatus("err", 'Enter a crate specification, e.g. rand = "0.8".');
+        return;
+      }
+
+      depBusy = true;
+      btn.disabled = true;
+      btn.textContent = "Compiling…";
+      renderDeps();
+      setDepsStatus("loading", `Downloading and compiling "${spec}"…`);
+
+      try {
+        const res = await fetch("/api/deps", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ spec })
+        });
+        const data = await res.json();
+        if (Array.isArray(data.deps)) {
+          loadedDeps = data.deps;
+        }
+        if (!res.ok || !data.ok) {
+          setDepsStatus("err", data.stderr || data.message || "Failed to add dependency.");
+          showToast("Failed to add crate.", "err");
+        } else {
+          input.value = "";
+          const elapsed = typeof data.duration_ms === "number"
+            ? (data.duration_ms >= 1000 ? ` (${(data.duration_ms / 1000).toFixed(2)}s)` : ` (${data.duration_ms}ms)`)
+            : "";
+          setDepsStatus("ok", (data.stdout || "Crate added and compiled.") + elapsed);
+          showToast("Crate ready to use in cells!", "ok");
+        }
+      } catch (err) {
+        setDepsStatus("err", "Network error: " + err.message);
+      } finally {
+        depBusy = false;
+        btn.disabled = false;
+        btn.textContent = "Add Crate";
+        renderDeps();
+      }
+    }
+
+    async function removeDependency(name) {
+      if (depBusy) return;
+      depBusy = true;
+      renderDeps();
+      try {
+        const res = await fetch(`/api/deps/${encodeURIComponent(name)}`, { method: "DELETE" });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          throw new Error(data.message || "Failed to remove crate.");
+        }
+        if (Array.isArray(data.deps)) {
+          loadedDeps = data.deps;
+        }
+        setDepsStatus("", "");
+        showToast(`Removed ${name}.`, "ok");
+      } catch (err) {
+        setDepsStatus("err", err.message);
+      } finally {
+        depBusy = false;
+        renderDeps();
+      }
+    }
+
+    function renderInspector() {
+      const countEl = document.getElementById("varsCount");
+      const container = document.getElementById("inspectorContent");
+      const vars = inspection.vars || [];
+      const events = inspection.events || [];
+
+      countEl.textContent = vars.length === 1 ? "1 var" : `${vars.length} vars`;
+      countEl.className = "deps-count" + (vars.length > 0 ? " has-deps" : "");
+
+      document.getElementById("tabVars").classList.toggle("active", inspectorTab === "vars");
+      document.getElementById("tabVars").setAttribute("aria-selected", String(inspectorTab === "vars"));
+      document.getElementById("tabMemory").classList.toggle("active", inspectorTab === "memory");
+      document.getElementById("tabMemory").setAttribute("aria-selected", String(inspectorTab === "memory"));
+
+      container.innerHTML = "";
+      if (vars.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "inspector-empty";
+        empty.textContent = "Run a Rust cell to inspect bindings, inferred types, and Stack/Heap ownership.";
+        container.appendChild(empty);
+        return;
+      }
+
+      if (inspectorTab === "vars") {
+        vars.forEach((v) => {
+          const card = document.createElement("div");
+          card.className = "var-card" + (v.moved ? " moved" : "");
+
+          const top = document.createElement("div");
+          top.className = "var-card-top";
+
+          const name = document.createElement("span");
+          name.className = "var-name";
+          name.textContent = v.name;
+          top.appendChild(name);
+
+          const tag = document.createElement("span");
+          tag.className = `mem-tag ${v.memory_kind}`;
+          tag.textContent = v.memory_kind === "heap" ? "Heap" : (v.memory_kind === "borrow" ? "Borrow" : "Stack");
+          top.appendChild(tag);
+          card.appendChild(top);
+
+          const typeRow = document.createElement("div");
+          typeRow.className = "var-type-row";
+
+          const typeBadge = document.createElement("span");
+          typeBadge.className = "var-type-badge";
+          typeBadge.textContent = v.type;
+          typeRow.appendChild(typeBadge);
+
+          const hint = document.createElement("span");
+          hint.textContent = v.ownership_hint;
+          typeRow.appendChild(hint);
+          card.appendChild(typeRow);
+
+          if (v.moved) {
+            const note = document.createElement("div");
+            note.className = "var-status-note";
+            note.textContent = v.moved_to ? `Moved → ${v.moved_to} (invalidated)` : "Moved (invalidated)";
+            card.appendChild(note);
+          } else if (v.borrows_from) {
+            const note = document.createElement("div");
+            note.className = "var-status-note borrow-note";
+            note.textContent = v.borrow_kind === "mutable"
+              ? `mutable borrow of ${v.borrows_from}`
+              : `immutable borrow of ${v.borrows_from}`;
+            card.appendChild(note);
+          }
+
+          container.appendChild(card);
+        });
+        return;
+      }
+
+      // Memory View (Stack vs. Heap / Move & Borrow Visualizer)
+      if (events.length > 0) {
+        const eventsList = document.createElement("div");
+        eventsList.className = "events-list";
+        events.forEach((ev) => {
+          const pill = document.createElement("div");
+          pill.className = `event-pill ${ev.kind}`;
+          pill.textContent = ev.label;
+          eventsList.appendChild(pill);
+        });
+        container.appendChild(eventsList);
+      }
+
+      const stage = document.createElement("div");
+      stage.className = "mem-stage";
+
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("class", "mem-svg");
+      const defs = document.createElementNS("http://www.w3.org/2000/svg", "defs");
+      defs.innerHTML = `
+        <marker id="arrow-heap" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#e06c3a"></path>
+        </marker>
+        <marker id="arrow-borrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#bc8cff"></path>
+        </marker>
+        <marker id="arrow-mut" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#d29922"></path>
+        </marker>
+      `;
+      svg.appendChild(defs);
+      stage.appendChild(svg);
+
+      const stackCol = document.createElement("div");
+      stackCol.className = "mem-col";
+      const stackTitle = document.createElement("div");
+      stackTitle.className = "mem-col-title";
+      stackTitle.textContent = "Stack";
+      stackCol.appendChild(stackTitle);
+
+      const heapCol = document.createElement("div");
+      heapCol.className = "mem-col";
+      const heapTitle = document.createElement("div");
+      heapTitle.className = "mem-col-title";
+      heapTitle.textContent = "Heap";
+      heapCol.appendChild(heapTitle);
+
+      const stackEls = new Map();
+      const heapEls = new Map();
+
+      vars.forEach((v) => {
+        const box = document.createElement("div");
+        const isHeap = v.memory_kind === "heap";
+        const isBorrow = v.memory_kind === "borrow";
+        box.className = "mem-box " + (v.moved ? "moved" : (isHeap ? "heap-ptr" : (isBorrow ? "borrow" : "stack")));
+
+        const head = document.createElement("div");
+        head.className = "mem-box-head";
+        const nameSpan = document.createElement("span");
+        nameSpan.textContent = v.name;
+        head.appendChild(nameSpan);
+
+        const kindSpan = document.createElement("span");
+        kindSpan.style.fontSize = "9.5px";
+        kindSpan.style.color = v.moved ? "#f85149" : "var(--text-subtle)";
+        kindSpan.textContent = v.moved ? "MOVED" : v.type;
+        head.appendChild(kindSpan);
+        box.appendChild(head);
+
+        if (v.moved) {
+          const sub = document.createElement("div");
+          sub.className = "mem-box-sub";
+          sub.textContent = v.moved_to ? `invalidated → ${v.moved_to}` : "invalidated";
+          box.appendChild(sub);
+        } else if (isHeap) {
+          const isSeq = v.type === "String" || v.type.startsWith("Vec");
+          if (isSeq) {
+            const slots = document.createElement("div");
+            slots.className = "mem-slots";
+            slots.innerHTML = `<span class="mem-slot">ptr</span><span class="mem-slot">len</span><span class="mem-slot">cap</span>`;
+            box.appendChild(slots);
+          } else {
+            const sub = document.createElement("div");
+            sub.className = "mem-box-sub";
+            sub.textContent = "ptr → heap";
+            box.appendChild(sub);
+          }
+        } else if (isBorrow) {
+          const sub = document.createElement("div");
+          sub.className = "mem-box-sub";
+          sub.textContent = v.borrows_from
+            ? (v.borrow_kind === "mutable" ? `&mut ${v.borrows_from}` : `&${v.borrows_from}`)
+            : (v.value_preview || "ref");
+          box.appendChild(sub);
+        } else {
+          const sub = document.createElement("div");
+          sub.className = "mem-box-sub";
+          sub.textContent = v.value_preview || "Copy value";
+          box.appendChild(sub);
+        }
+
+        stackCol.appendChild(box);
+        stackEls.set(v.name, box);
+
+        if (isHeap && !v.moved) {
+          const hbox = document.createElement("div");
+          hbox.className = "mem-box heap-block";
+          const hHead = document.createElement("div");
+          hHead.className = "mem-box-head";
+          hHead.textContent = v.type;
+          hbox.appendChild(hHead);
+          const hSub = document.createElement("div");
+          hSub.className = "mem-box-sub";
+          hSub.textContent = v.value_preview ? v.value_preview : `owned by ${v.name}`;
+          hbox.appendChild(hSub);
+          heapCol.appendChild(hbox);
+          heapEls.set(v.name, hbox);
+        }
+      });
+
+      if (heapEls.size === 0) {
+        const emptyHeap = document.createElement("div");
+        emptyHeap.className = "mem-box-sub";
+        emptyHeap.style.padding = "8px 4px";
+        emptyHeap.style.fontStyle = "italic";
+        emptyHeap.textContent = "No active heap allocations.";
+        heapCol.appendChild(emptyHeap);
+      }
+
+      stage.appendChild(stackCol);
+      stage.appendChild(heapCol);
+      container.appendChild(stage);
+
+      // Legend
+      const legend = document.createElement("div");
+      legend.className = "mem-legend";
+      legend.innerHTML = `
+        <span class="legend-item"><span class="legend-dot" style="background:#58a6ff;"></span>Stack</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#e06c3a;"></span>Heap</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#bc8cff;"></span>Borrow</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#f85149;"></span>Moved</span>
+      `;
+      container.appendChild(legend);
+
+      // Draw SVG connector arrows after layout settles
+      requestAnimationFrame(() => {
+        const stageRect = stage.getBoundingClientRect();
+        if (stageRect.width === 0) return;
+        svg.setAttribute("viewBox", `0 0 ${stageRect.width} ${stageRect.height}`);
+
+        // Stack -> Heap ownership arrows
+        heapEls.forEach((hEl, name) => {
+          const sEl = stackEls.get(name);
+          if (!sEl) return;
+          const sr = sEl.getBoundingClientRect();
+          const hr = hEl.getBoundingClientRect();
+          const x1 = sr.right - stageRect.left;
+          const y1 = sr.top + sr.height / 2 - stageRect.top;
+          const x2 = hr.left - stageRect.left - 2;
+          const y2 = hr.top + hr.height / 2 - stageRect.top;
+          const line = document.createElementNS("http://www.w3.org/2000/svg", "path");
+          const mx = (x1 + x2) / 2;
+          line.setAttribute("d", `M ${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}`);
+          line.setAttribute("fill", "none");
+          line.setAttribute("stroke", "#e06c3a");
+          line.setAttribute("stroke-width", "1.75");
+          line.setAttribute("marker-end", "url(#arrow-heap)");
+          svg.appendChild(line);
+        });
+
+        // Borrow dashed curves inside Stack column
+        vars.forEach((v) => {
+          if (!v.borrows_from) return;
+          const fromEl = stackEls.get(v.name);
+          const toEl = stackEls.get(v.borrows_from);
+          if (!fromEl || !toEl) return;
+          const fr = fromEl.getBoundingClientRect();
+          const tr = toEl.getBoundingClientRect();
+          const x1 = fr.left - stageRect.left;
+          const y1 = fr.top + fr.height / 2 - stageRect.top;
+          const x2 = tr.left - stageRect.left;
+          const y2 = tr.top + tr.height / 2 - stageRect.top;
+          const curveX = Math.max(-14, x1 - 16);
+          const isMut = v.borrow_kind === "mutable";
+          const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+          path.setAttribute("d", `M ${x1} ${y1} C ${curveX} ${y1}, ${curveX} ${y2}, ${x2} ${y2}`);
+          path.setAttribute("fill", "none");
+          path.setAttribute("stroke", isMut ? "#d29922" : "#bc8cff");
+          path.setAttribute("stroke-width", "1.5");
+          path.setAttribute("stroke-dasharray", "4 3");
+          path.setAttribute("marker-end", isMut ? "url(#arrow-mut)" : "url(#arrow-borrow)");
+          svg.appendChild(path);
+        });
+      });
+    }
+
+    async function fetchVars() {
+      try {
+        const res = await fetch("/api/vars");
+        const data = await res.json();
+        if (Array.isArray(data.vars)) {
+          inspection = {
+            vars: data.vars,
+            events: Array.isArray(data.events) ? data.events : []
+          };
+          renderInspector();
+        }
+      } catch {
+        // Ignore startup fetch errors silently.
+      }
+    }
+
+    async function runOwnershipDemo() {
+      const demoCode = `let s1 = String::from("hello crabpad");
+let s2 = s1;
+let nums = vec![10, 20, 30];
+let nums_ref = &nums;
+let count = 42;
+
+println!("Moved string: {s2}");
+println!("Borrowed vec: {nums_ref:?}, count = {count}");`;
+
+      const sidebar = document.getElementById("inspectorSidebar");
+      sidebar.classList.remove("hidden");
+      inspectorTab = "memory";
+
+      const demoCell = addCell("code");
+      demoCell.content = demoCode;
+      render();
+      await runCodeCell(demoCell);
+      showToast("Ownership demo executed — check Memory View!", "ok");
+    }
+
     async function resetWorkspace() {
       try {
         const res = await fetch("/api/reset", { method: "POST" });
@@ -938,6 +2020,11 @@ A local-first notebook for writing and running **Rust** code right in your brows
         if (!res.ok || !data.ok) {
           throw new Error(data.message || "Reset failed.");
         }
+        loadedDeps = [];
+        renderDeps();
+        setDepsStatus("", "");
+        inspection = { vars: [], events: [] };
+        renderInspector();
         showToast(data.message || "Temporary workspace cleared.", "ok");
       } catch (err) {
         showToast("Reset error: " + err.message, "err");
@@ -1038,7 +2125,7 @@ A local-first notebook for writing and running **Rust** code right in your brows
       if (cell.running) {
         const msg = document.createElement("div");
         msg.className = "output-empty";
-        msg.textContent = "Compiling and executing with cargo run…";
+        msg.textContent = "Compiling and running cell…";
         wrap.appendChild(msg);
         return wrap;
       }
@@ -1307,7 +2394,27 @@ A local-first notebook for writing and running **Rust** code right in your brows
       }
     });
 
+    document.getElementById("depsForm").addEventListener("submit", addDependency);
+    document.getElementById("inspectorToggleBtn").addEventListener("click", () => {
+      document.getElementById("inspectorSidebar").classList.toggle("hidden");
+      if (inspectorTab === "memory") renderInspector();
+    });
+    document.getElementById("inspectorCloseBtn").addEventListener("click", () => {
+      document.getElementById("inspectorSidebar").classList.add("hidden");
+    });
+    document.getElementById("tabVars").addEventListener("click", () => {
+      inspectorTab = "vars";
+      renderInspector();
+    });
+    document.getElementById("tabMemory").addEventListener("click", () => {
+      inspectorTab = "memory";
+      renderInspector();
+    });
+    document.getElementById("ownershipDemoBtn").addEventListener("click", runOwnershipDemo);
     render();
+    renderInspector();
+    fetchDeps();
+    fetchVars();
   </script>
 </body>
 </html>

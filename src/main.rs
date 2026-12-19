@@ -1,27 +1,31 @@
 mod executor;
+mod inspector;
 
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
-use axum::extract::{Query, State};
+use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
 use axum::response::{Html, IntoResponse, Json, Response};
-use axum::routing::{get, post};
+use axum::routing::{delete, get, post};
 use axum::Router;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use tokio::fs;
+use tokio::sync::RwLock;
 
-use crate::executor::{ExecutionResult, RustExecutor};
+use crate::executor::RustExecutor;
+use crate::inspector::InspectionSnapshot;
 
 const EMBEDDED_INDEX_HTML: &str = include_str!("../static/index.html");
 const DEFAULT_NOTEBOOK_NAME: &str = "notebook";
 const TMP_WORKSPACE_DIR: &str = ".crabpad_tmp";
-const EXECUTION_TIMEOUT_SECS: u64 = 30;
+const EXECUTION_TIMEOUT_SECS: u64 = 60;
 
 struct AppState {
     executor: RustExecutor,
+    last_inspection: RwLock<InspectionSnapshot>,
 }
 
 #[derive(Deserialize)]
@@ -40,6 +44,11 @@ struct SaveRequest {
     notebook: Value,
 }
 
+#[derive(Deserialize)]
+struct AddDepRequest {
+    spec: String,
+}
+
 #[derive(Serialize)]
 struct StatusResponse {
     ok: bool,
@@ -50,11 +59,15 @@ struct StatusResponse {
 async fn main() {
     let state = Arc::new(AppState {
         executor: RustExecutor::new(TMP_WORKSPACE_DIR, Duration::from_secs(EXECUTION_TIMEOUT_SECS)),
+        last_inspection: RwLock::new(InspectionSnapshot::default()),
     });
 
     let app = Router::new()
         .route("/", get(serve_index))
         .route("/api/run", post(run_code))
+        .route("/api/vars", get(get_vars))
+        .route("/api/deps", get(list_deps).post(add_dep))
+        .route("/api/deps/{name}", delete(remove_dep))
         .route("/api/reset", post(reset_workspace))
         .route("/api/save", post(save_notebook))
         .route("/api/load", get(load_notebook))
@@ -81,21 +94,95 @@ async fn serve_index() -> Html<String> {
 async fn run_code(
     State(state): State<Arc<AppState>>,
     Json(payload): Json<RunRequest>,
-) -> Json<ExecutionResult> {
-    let result = state.executor.execute(&payload.code).await;
-    Json(result)
+) -> Json<Value> {
+    let outcome = state.executor.execute(&payload.code).await;
+    let result = outcome.result;
+    let snapshot = if result.success {
+        let snap = inspector::analyze_code(&outcome.session_code);
+        *state.last_inspection.write().await = snap.clone();
+        snap
+    } else {
+        state.last_inspection.read().await.clone()
+    };
+
+    Json(json!({
+        "stdout": result.stdout,
+        "stderr": result.stderr,
+        "success": result.success,
+        "duration_ms": result.duration_ms,
+        "vars": snapshot.vars,
+        "events": snapshot.events,
+    }))
+}
+
+async fn get_vars(State(state): State<Arc<AppState>>) -> Json<Value> {
+    let snapshot = state.last_inspection.read().await.clone();
+    Json(json!({
+        "ok": true,
+        "vars": snapshot.vars,
+        "events": snapshot.events,
+    }))
+}
+
+async fn list_deps(State(state): State<Arc<AppState>>) -> Json<Value> {
+    let deps = state.executor.list_deps().await;
+    Json(json!({ "ok": true, "deps": deps }))
+}
+
+async fn add_dep(
+    State(state): State<Arc<AppState>>,
+    Json(payload): Json<AddDepRequest>,
+) -> Response {
+    let result = state.executor.add_dep(&payload.spec).await;
+    let deps = state.executor.list_deps().await;
+    let status = if result.success {
+        StatusCode::OK
+    } else {
+        StatusCode::BAD_REQUEST
+    };
+    (
+        status,
+        Json(json!({
+            "ok": result.success,
+            "stdout": result.stdout,
+            "stderr": result.stderr,
+            "duration_ms": result.duration_ms,
+            "deps": deps,
+        })),
+    )
+        .into_response()
+}
+
+async fn remove_dep(
+    State(state): State<Arc<AppState>>,
+    Path(name): Path<String>,
+) -> Response {
+    match state.executor.remove_dep(&name).await {
+        Ok(()) => {
+            let deps = state.executor.list_deps().await;
+            (StatusCode::OK, Json(json!({ "ok": true, "deps": deps }))).into_response()
+        }
+        Err(msg) => (
+            StatusCode::BAD_REQUEST,
+            Json(json!({ "ok": false, "message": msg })),
+        )
+            .into_response(),
+    }
 }
 
 async fn reset_workspace(State(state): State<Arc<AppState>>) -> Response {
     match state.executor.reset().await {
-        Ok(()) => (
-            StatusCode::OK,
-            Json(StatusResponse {
-                ok: true,
-                message: "Temporary workspace cleared.".to_string(),
-            }),
-        )
-            .into_response(),
+        Ok(()) => {
+            *state.last_inspection.write().await = InspectionSnapshot::default();
+            (
+                StatusCode::OK,
+                Json(StatusResponse {
+                    ok: true,
+                    message: "Temporary workspace cleared.".to_string(),
+                }),
+            )
+                .into_response()
+        }
         Err(err) => (
             StatusCode::INTERNAL_SERVER_ERROR,
             Json(StatusResponse {
