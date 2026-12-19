@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="dark" />
   <title>CrabPad — Local Rust Notebook</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23141720'/%3E%3Cpath d='M12 7C7 8.5 5.5 12.2 5.5 16S7 23.5 12 25' fill='none' stroke='%23e06c3a' stroke-width='2.6' stroke-linecap='round'/%3E%3Cpath d='M9.5 11.2L12.6 13.4' stroke='%23e06c3a' stroke-width='2.4' stroke-linecap='round'/%3E%3Cpath d='M9.5 20.8L12.6 18.6' stroke='%23e06c3a' stroke-width='2.4' stroke-linecap='round'/%3E%3Cpath d='M20 7C25 8.5 26.5 12.2 26.5 16S25 23.5 20 25' fill='none' stroke='%23e06c3a' stroke-width='2.6' stroke-linecap='round'/%3E%3Cpath d='M22.5 11.2L19.4 13.4' stroke='%23e06c3a' stroke-width='2.4' stroke-linecap='round'/%3E%3Cpath d='M22.5 20.8L19.4 18.6' stroke='%23e06c3a' stroke-width='2.4' stroke-linecap='round'/%3E%3Crect x='14.6' y='12.2' width='2.8' height='7.6' rx='1.4' fill='%23f3b89c'/%3E%3C/svg%3E" />
 
   <!-- CodeMirror 5 (Rust syntax highlighting) -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
@@ -117,15 +118,19 @@
     .brand-badge {
       display: inline-grid;
       place-items: center;
-      width: 26px;
-      height: 26px;
-      border-radius: 7px;
-      background: var(--accent-soft);
-      border: 1px solid var(--accent-border);
-      color: var(--accent);
-      font-family: var(--font-mono);
-      font-size: 13px;
-      font-weight: 700;
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: linear-gradient(145deg, rgba(224, 108, 58, 0.2), rgba(224, 108, 58, 0.08));
+      border: 1px solid rgba(224, 108, 58, 0.45);
+      box-shadow: 0 1px 8px rgba(224, 108, 58, 0.14);
+      flex-shrink: 0;
+    }
+
+    .brand-badge svg {
+      width: 22px;
+      height: 22px;
+      display: block;
     }
 
     .nb-name-wrap {
@@ -1189,7 +1194,20 @@
   <header class="topbar">
     <div class="brand-group">
       <div class="brand">
-        <span class="brand-badge">rs</span>
+        <span class="brand-badge" aria-hidden="true">
+          <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <!-- Left claw bracket -->
+            <path d="M12 7C7 8.5 5.5 12.2 5.5 16S7 23.5 12 25" stroke="#e06c3a" stroke-width="2.6" stroke-linecap="round" />
+            <path d="M9.5 11.2L12.6 13.4" stroke="#e06c3a" stroke-width="2.4" stroke-linecap="round" />
+            <path d="M9.5 20.8L12.6 18.6" stroke="#e06c3a" stroke-width="2.4" stroke-linecap="round" />
+            <!-- Right claw bracket -->
+            <path d="M20 7C25 8.5 26.5 12.2 26.5 16S25 23.5 20 25" stroke="#e06c3a" stroke-width="2.6" stroke-linecap="round" />
+            <path d="M22.5 11.2L19.4 13.4" stroke="#e06c3a" stroke-width="2.4" stroke-linecap="round" />
+            <path d="M22.5 20.8L19.4 18.6" stroke="#e06c3a" stroke-width="2.4" stroke-linecap="round" />
+            <!-- Glowing center cursor bar -->
+            <rect x="14.6" y="12.2" width="2.8" height="7.6" rx="1.4" fill="#f3b89c" />
+          </svg>
+        </span>
         <span>CrabPad</span>
       </div>
       <label class="nb-name-wrap" title="Notebook filename">

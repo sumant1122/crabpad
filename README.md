@@ -15,6 +15,14 @@
 
 CrabPad gives you a clean, dark-mode Jupyter/Colab-style notebook right on `http://localhost:3000` — with **no separate kernel install**. Clone the repo, run `cargo run`, and start experimenting with Rust immediately.
 
+## Demo
+
+<p align="center">
+  <a href="assets/crabpad_demo.mov">
+    <video src="assets/crabpad_demo.mov" controls muted playsinline width="100%"></video>
+  </a>
+</p>
+
 ## Highlights
 
 - **Stateful cross-cell execution** — variables, `use` imports, structs, enums, functions, and Cargo crates stay alive across cells until you click **Reset**. Only the current cell's stdout is shown, and failed cells never poison earlier state.
