@@ -17,11 +17,7 @@ CrabPad gives you a clean, dark-mode Jupyter/Colab-style notebook right on `http
 
 ## Demo
 
-<p align="center">
-  <a href="assets/crabpad_demo.mov">
-    <video src="assets/crabpad_demo.mov" controls muted playsinline width="100%"></video>
-  </a>
-</p>
+https://github.com/user-attachments/assets/de73ab06-1edb-4d59-b37a-57c28028dedb
 
 ## Highlights
 
