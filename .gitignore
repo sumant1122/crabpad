@@ -1,4 +1,4 @@
 /target/
-/.rustbook_tmp/
-/notebook.rustnb.json
+/.crabpad_tmp/
+/notebook.crabpad.json
 .DS_Store

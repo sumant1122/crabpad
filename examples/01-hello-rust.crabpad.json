@@ -10,7 +10,7 @@
     {
       "id": "ex1-hello",
       "type": "code",
-      "content": "println!(\"Hello, rustbook!\");\nlet name = \"Rustacean\";\nlet year = 2026;\nprintln!(\"Welcome, {name}! Happy coding in {year}.\");"
+      "content": "println!(\"Hello, CrabPad!\");\nlet name = \"Rustacean\";\nlet year = 2026;\nprintln!(\"Welcome, {name}! Happy coding in {year}.\");"
     },
     {
       "id": "ex1-mut-md",

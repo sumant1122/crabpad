@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="dark" />
-  <title>rustbook — Local Rust Notebook</title>
+  <title>CrabPad — Local Rust Notebook</title>
 
   <!-- CodeMirror 5 (Rust syntax highlighting) -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
@@ -628,11 +628,11 @@
     <div class="brand-group">
       <div class="brand">
         <span class="brand-badge">rs</span>
-        <span>rustbook</span>
+        <span>CrabPad</span>
       </div>
       <label class="nb-name-wrap" title="Notebook filename">
         <input id="notebookName" class="nb-name-input" type="text" value="notebook" aria-label="Notebook filename" spellcheck="false" />
-        <span class="nb-ext">.rustnb.json</span>
+        <span class="nb-ext">.crabpad.json</span>
       </label>
     </div>
 
@@ -641,13 +641,13 @@
       <button id="addMdBtn" type="button">+ Markdown</button>
       <button id="runAllBtn" type="button" class="primary">▶ Run All</button>
       <span class="toolbar-divider" aria-hidden="true"></span>
-      <button id="resetBtn" type="button" title="Clear .rustbook_tmp workspace">Reset</button>
-      <button id="saveBtn" type="button" title="Save to server (.rustnb.json)">Save</button>
-      <button id="loadBtn" type="button" title="Load from server (.rustnb.json)">Load</button>
+      <button id="resetBtn" type="button" title="Clear .crabpad_tmp workspace">Reset</button>
+      <button id="saveBtn" type="button" title="Save to server (.crabpad.json)">Save</button>
+      <button id="loadBtn" type="button" title="Load from server (.crabpad.json)">Load</button>
       <span class="toolbar-divider" aria-hidden="true"></span>
-      <button id="downloadBtn" type="button" class="ghost" title="Download .rustnb.json">Export</button>
-      <button id="uploadBtn" type="button" class="ghost" title="Import .rustnb.json">Import</button>
-      <input id="fileInput" type="file" accept=".json,.rustnb.json" hidden />
+      <button id="downloadBtn" type="button" class="ghost" title="Download .crabpad.json">Export</button>
+      <button id="uploadBtn" type="button" class="ghost" title="Import .crabpad.json">Import</button>
+      <input id="fileInput" type="file" accept=".json,.crabpad.json" hidden />
     </nav>
   </header>
 
@@ -660,7 +660,7 @@
     </div>
 
     <div class="hint-bar">
-      Press <kbd>Shift</kbd> + <kbd>Enter</kbd> to run a cell and advance · <kbd>Ctrl/Cmd</kbd> + <kbd>S</kbd> to save · First compile warms <code>.rustbook_tmp/target</code>
+      Press <kbd>Shift</kbd> + <kbd>Enter</kbd> to run a cell and advance · <kbd>Ctrl/Cmd</kbd> + <kbd>S</kbd> to save · First compile warms <code>.crabpad_tmp/target</code>
     </div>
   </main>
 
@@ -671,13 +671,13 @@
       {
         id: "cell-welcome",
         type: "markdown",
-        content: `# Welcome to rustbook
+        content: `# Welcome to CrabPad
 
 A local-first notebook for writing and running **Rust** code right in your browser.
 
 - Click a **Markdown** cell (or double-click rendered text) to edit it.
 - Press **Shift + Enter** inside any cell to run it and move to the next cell.
-- Code cells run with \`cargo run\` inside \`.rustbook_tmp/\`. You can write a full \`fn main()\` or a quick snippet and it will be wrapped automatically.`,
+- Code cells run with \`cargo run\` inside \`.crabpad_tmp/\`. You can write a full \`fn main()\` or a quick snippet and it will be wrapped automatically.`,
         preview: true,
         output: null,
         execCount: null,
@@ -904,7 +904,7 @@ A local-first notebook for writing and running **Rust** code right in your brows
         cell.execCount = nextExecNumber++;
         cell.output = {
           stdout: "",
-          stderr: "Network error communicating with rustbook server: " + err.message,
+          stderr: "Network error communicating with CrabPad server: " + err.message,
           success: false,
           duration_ms: null
         };
@@ -956,7 +956,7 @@ A local-first notebook for writing and running **Rust** code right in your brows
         if (!res.ok || !data.ok) {
           throw new Error(data.message || "Save failed.");
         }
-        showToast(data.message || `Saved ${name}.rustnb.json`, "ok");
+        showToast(data.message || `Saved ${name}.crabpad.json`, "ok");
       } catch (err) {
         showToast("Save error: " + err.message, "err");
       }
@@ -971,7 +971,7 @@ A local-first notebook for writing and running **Rust** code right in your brows
           throw new Error(data.message || "Load failed.");
         }
         applyLoadedNotebook(data.notebook);
-        showToast(`Loaded ${data.path || name + ".rustnb.json"}`, "ok");
+        showToast(`Loaded ${data.path || name + ".crabpad.json"}`, "ok");
       } catch (err) {
         showToast(err.message, "err");
       }
@@ -983,12 +983,12 @@ A local-first notebook for writing and running **Rust** code right in your brows
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `${name}.rustnb.json`;
+      a.download = `${name}.crabpad.json`;
       document.body.appendChild(a);
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
-      showToast(`Exported ${name}.rustnb.json`, "ok");
+      showToast(`Exported ${name}.crabpad.json`, "ok");
     }
 
     function buildOutputElement(cell) {
@@ -1287,7 +1287,7 @@ A local-first notebook for writing and running **Rust** code right in your brows
         const text = await file.text();
         const parsed = JSON.parse(text);
         applyLoadedNotebook(parsed);
-        const cleanName = file.name.replace(/\.rustnb\.json$|\.json$/i, "");
+        const cleanName = file.name.replace(/\.crabpad\.json$|\.json$/i, "");
         if (cleanName) {
           document.getElementById("notebookName").value = cleanName;
         }

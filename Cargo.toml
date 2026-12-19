@@ -1,7 +1,12 @@
 [package]
-name = "rustbook"
+name = "crabpad"
 version = "0.1.0"
 edition = "2021"
+description = "A local-first, Jupyter/Colab-style notebook web app for running Rust code."
+license = "MIT"
+repository = "https://github.com/sumant1122/crabpad"
+keywords = ["rust", "notebook", "jupyter", "axum", "playground"]
+categories = ["development-tools", "web-programming::http-server"]
 
 [dependencies]
 axum = "0.8"

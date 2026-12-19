@@ -10,7 +10,7 @@ use tokio::sync::Mutex;
 use tokio::time::timeout;
 
 const DEFAULT_CARGO_TOML: &str = r#"[package]
-name = "rustbook_cell"
+name = "crabpad_cell"
 version = "0.1.0"
 edition = "2021"
 

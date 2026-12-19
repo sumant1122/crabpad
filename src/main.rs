@@ -17,7 +17,7 @@ use crate::executor::{ExecutionResult, RustExecutor};
 
 const EMBEDDED_INDEX_HTML: &str = include_str!("../static/index.html");
 const DEFAULT_NOTEBOOK_NAME: &str = "notebook";
-const TMP_WORKSPACE_DIR: &str = ".rustbook_tmp";
+const TMP_WORKSPACE_DIR: &str = ".crabpad_tmp";
 const EXECUTION_TIMEOUT_SECS: u64 = 30;
 
 struct AppState {
@@ -65,7 +65,7 @@ async fn main() {
         .await
         .expect("failed to bind to 127.0.0.1:3000");
 
-    println!("rustbook server running at http://localhost:3000");
+    println!("CrabPad server running at http://localhost:3000");
     axum::serve(listener, app)
         .await
         .expect("server exited unexpectedly");
@@ -188,10 +188,10 @@ async fn load_notebook(Query(query): Query<LoadQuery>) -> Response {
     }
 }
 
-/// Sanitizes a notebook name so it can only write `<name>.rustnb.json` in the current directory.
+/// Sanitizes a notebook name so it can only write `<name>.crabpad.json` in the current directory.
 fn notebook_file_path(name: Option<&str>) -> PathBuf {
     let raw = name.unwrap_or(DEFAULT_NOTEBOOK_NAME).trim();
-    let stripped = raw.strip_suffix(".rustnb.json").unwrap_or(raw);
+    let stripped = raw.strip_suffix(".crabpad.json").unwrap_or(raw);
     let sanitized: String = stripped
         .chars()
         .filter(|c| c.is_ascii_alphanumeric() || *c == '-' || *c == '_')
@@ -201,5 +201,5 @@ fn notebook_file_path(name: Option<&str>) -> PathBuf {
     } else {
         sanitized.as_str()
     };
-    PathBuf::from(format!("{base}.rustnb.json"))
+    PathBuf::from(format!("{base}.crabpad.json"))
 }
