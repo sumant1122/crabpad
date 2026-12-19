@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "language": "rust",
+  "cells": [
+    {
+      "id": "ex4-intro",
+      "type": "markdown",
+      "content": "# 04 — Error Handling with `Option` & `Result`\n\nInstead of nulls or exceptions, Rust encodes absence and failure directly in the type system."
+    },
+    {
+      "id": "ex4-option",
+      "type": "code",
+      "content": "fn find_even(nums: &[i32]) -> Option<i32> {\n    nums.iter().copied().find(|n| n % 2 == 0)\n}\n\nfn main() {\n    let a = [1, 3, 5, 8, 9];\n    let b = [1, 3, 5];\n\n    println!(\"a -> {:?}\", find_even(&a));\n    println!(\"b -> {:?}\", find_even(&b));\n\n    if let Some(n) = find_even(&a) {\n        println!(\"First even number in a is {n}\");\n    }\n}"
+    },
+    {
+      "id": "ex4-result-md",
+      "type": "markdown",
+      "content": "## Propagating Errors with `?`\n\nReturn `Result<T, E>` and use `?` to keep the happy path clean and readable."
+    },
+    {
+      "id": "ex4-result",
+      "type": "code",
+      "content": "#[derive(Debug)]\nenum CalcError {\n    Parse(String),\n    DivideByZero,\n}\n\nfn parse_and_divide(a: &str, b: &str) -> Result<i32, CalcError> {\n    let x: i32 = a.parse().map_err(|_| CalcError::Parse(a.into()))?;\n    let y: i32 = b.parse().map_err(|_| CalcError::Parse(b.into()))?;\n    if y == 0 {\n        return Err(CalcError::DivideByZero);\n    }\n    Ok(x / y)\n}\n\nfn main() {\n    for (a, b) in [(\"42\", \"6\"), (\"10\", \"0\"), (\"abc\", \"2\")] {\n        match parse_and_divide(a, b) {\n            Ok(val) => println!(\"{a} / {b} = {val}\"),\n            Err(err) => println!(\"{a} / {b} -> Error: {err:?}\"),\n        }\n    }\n}"
+    }
+  ]
+}

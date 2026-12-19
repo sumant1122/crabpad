@@ -1,0 +1,1313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark" />
+  <title>rustbook — Local Rust Notebook</title>
+
+  <!-- CodeMirror 5 (Rust syntax highlighting) -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/rust/rust.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+
+  <!-- Markdown rendering & sanitization fallback -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg-canvas: #0f1117;
+      --bg-surface: #161a23;
+      --bg-surface-hover: #1b202b;
+      --bg-editor: #11141c;
+      --bg-toolbar: rgba(18, 21, 29, 0.9);
+      --border: #262c3a;
+      --border-strong: #343c4f;
+      --text: #e6edf3;
+      --text-muted: #8b949e;
+      --text-subtle: #667085;
+      --accent: #e06c3a;
+      --accent-soft: rgba(224, 108, 58, 0.16);
+      --accent-border: rgba(224, 108, 58, 0.55);
+      --ok: #3fb950;
+      --ok-soft: rgba(63, 185, 80, 0.12);
+      --err: #f85149;
+      --err-soft: rgba(248, 81, 73, 0.12);
+      --warn: #d29922;
+      --warn-soft: rgba(210, 153, 34, 0.14);
+      --blue: #58a6ff;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", Roboto, sans-serif;
+      --font-mono: "JetBrains Mono", "Fira Code", "SF Mono", Menlo, Monaco, Consolas, monospace;
+      --scrollbar-thumb: #3a4254;
+      --scrollbar-track: #11141c;
+      scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+      accent-color: var(--accent);
+    }
+
+    @supports not (scrollbar-color: auto) {
+      * {
+        scrollbar-width: auto;
+      }
+      ::-webkit-scrollbar {
+        width: 10px;
+        height: 10px;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: var(--scrollbar-thumb);
+        border-radius: 999px;
+      }
+      ::-webkit-scrollbar-track {
+        background: var(--scrollbar-track);
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: var(--bg-canvas);
+      color: var(--text);
+      font-family: var(--font-sans);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Sticky Top Toolbar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 20px;
+      background: var(--bg-toolbar);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      user-select: none;
+    }
+
+    .brand-badge {
+      display: inline-grid;
+      place-items: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      color: var(--accent);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .nb-name-wrap {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg-editor);
+    }
+
+    .nb-name-wrap:focus-within {
+      border-color: var(--accent-border);
+    }
+
+    .nb-name-input {
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      width: 140px;
+      outline: none;
+    }
+
+    .nb-ext {
+      color: var(--text-subtle);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      user-select: none;
+    }
+
+    .toolbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .toolbar-divider {
+      width: 1px;
+      height: 20px;
+      background: var(--border);
+      margin: 0 2px;
+    }
+
+    button {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 11px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+    }
+
+    button:hover:not(:disabled) {
+      background: var(--bg-surface-hover);
+      border-color: var(--border-strong);
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    button.primary:hover:not(:disabled) {
+      background: #eb7a49;
+      border-color: #eb7a49;
+    }
+
+    button.ghost {
+      background: transparent;
+      border-color: transparent;
+      color: var(--text-muted);
+      padding: 4px 7px;
+      font-size: 12px;
+    }
+
+    button.ghost:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.06);
+      border-color: transparent;
+      color: var(--text);
+    }
+
+    button.danger:hover:not(:disabled) {
+      color: var(--err);
+      background: var(--err-soft);
+    }
+
+    /* Main Notebook Container */
+    .notebook {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 24px 20px 80px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .cell {
+      position: relative;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .cell:focus-within,
+    .cell.active {
+      border-color: var(--accent-border);
+      box-shadow: 0 0 0 1px rgba(224, 108, 58, 0.18);
+    }
+
+    .cell-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 10px 6px 12px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(15, 17, 23, 0.45);
+      gap: 8px;
+    }
+
+    .cell-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .exec-count {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--text-subtle);
+      min-width: 28px;
+    }
+
+    .exec-count.running {
+      color: var(--warn);
+    }
+
+    .exec-count.ok {
+      color: var(--ok);
+    }
+
+    .exec-count.err {
+      color: var(--err);
+    }
+
+    .cell-badge {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-muted);
+    }
+
+    .cell-badge.rust {
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .cell-badge.md {
+      color: var(--blue);
+      background: rgba(88, 166, 255, 0.14);
+    }
+
+    .cell-controls {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .cell-body {
+      background: var(--bg-editor);
+    }
+
+    /* CodeMirror dark theme tuning (VS Code Dark+ inspired) */
+    .CodeMirror {
+      height: auto;
+      min-height: 54px;
+      background: var(--bg-editor);
+      color: #d4d4d4;
+      font-family: var(--font-mono);
+      font-size: 13.5px;
+      line-height: 1.55;
+      padding: 6px 0;
+    }
+
+    .CodeMirror-scroll {
+      min-height: 54px;
+    }
+
+    .CodeMirror-gutters {
+      background: var(--bg-editor);
+      border-right: 1px solid #1e2330;
+    }
+
+    .CodeMirror-linenumber {
+      color: #545d6e;
+      padding: 0 8px 0 6px;
+    }
+
+    .CodeMirror-cursor {
+      border-left: 2px solid var(--accent);
+    }
+
+    .CodeMirror-selected {
+      background: rgba(224, 108, 58, 0.22) !important;
+    }
+
+    .CodeMirror-matchingbracket {
+      color: #ffd580 !important;
+      text-decoration: underline;
+    }
+
+    .cm-keyword { color: #c586c0; font-weight: 500; }
+    .cm-atom { color: #569cd6; }
+    .cm-number { color: #b5cea8; }
+    .cm-def { color: #dcdcaa; }
+    .cm-variable { color: #9cdcfe; }
+    .cm-variable-2 { color: #9cdcfe; }
+    .cm-variable-3, .cm-type { color: #4ec9b0; }
+    .cm-property { color: #9cdcfe; }
+    .cm-operator { color: #d4d4d4; }
+    .cm-comment { color: #6a9955; font-style: italic; }
+    .cm-string { color: #ce9178; }
+    .cm-string-2 { color: #d7ba7d; }
+    .cm-meta { color: #569cd6; }
+    .cm-builtin { color: #dcdcaa; }
+    .cm-bracket { color: #d4d4d4; }
+    .cm-tag { color: #569cd6; }
+    .cm-attribute { color: #9cdcfe; }
+    .cm-error { color: #f85149; }
+
+    /* Fallback textarea */
+    .fallback-editor {
+      width: 100%;
+      min-height: 92px;
+      padding: 12px 14px;
+      border: none;
+      outline: none;
+      resize: vertical;
+      background: var(--bg-editor);
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 13.5px;
+      line-height: 1.55;
+      tab-size: 4;
+    }
+
+    /* Markdown cell */
+    .md-editor {
+      width: 100%;
+      min-height: 96px;
+      padding: 12px 14px;
+      border: none;
+      outline: none;
+      resize: vertical;
+      background: var(--bg-editor);
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    .md-preview {
+      padding: 14px 18px;
+      background: var(--bg-surface);
+      color: var(--text);
+      font-size: 14.5px;
+      line-height: 1.65;
+      cursor: text;
+    }
+
+    .md-preview > :first-child { margin-top: 0; }
+    .md-preview > :last-child { margin-bottom: 0; }
+    .md-preview h1, .md-preview h2, .md-preview h3 {
+      margin: 0.7em 0 0.4em;
+      font-weight: 650;
+      letter-spacing: -0.015em;
+    }
+    .md-preview h1 { font-size: 1.45rem; }
+    .md-preview h2 { font-size: 1.2rem; }
+    .md-preview h3 { font-size: 1.05rem; }
+    .md-preview p { margin: 0.5em 0; }
+    .md-preview ul, .md-preview ol { padding-left: 1.4em; margin: 0.5em 0; }
+    .md-preview code {
+      font-family: var(--font-mono);
+      font-size: 0.88em;
+      padding: 2px 5px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.08);
+      color: #f0b08a;
+    }
+    .md-preview pre {
+      background: var(--bg-editor);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px 12px;
+      overflow-x: auto;
+    }
+    .md-preview pre code {
+      background: none;
+      padding: 0;
+      color: var(--text);
+    }
+    .md-preview a { color: var(--blue); }
+    .md-preview blockquote {
+      margin: 0.6em 0;
+      padding: 4px 12px;
+      border-left: 3px solid var(--border-strong);
+      color: var(--text-muted);
+    }
+    .md-empty {
+      color: var(--text-subtle);
+      font-style: italic;
+    }
+
+    /* Output panel */
+    .cell-output {
+      border-top: 1px solid var(--border);
+      border-left: 3px solid var(--border-strong);
+      background: #0c0e14;
+    }
+
+    .cell-output.ok {
+      border-left-color: var(--ok);
+    }
+
+    .cell-output.err {
+      border-left-color: var(--err);
+    }
+
+    .cell-output.running {
+      border-left-color: var(--warn);
+    }
+
+    .output-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 5px 12px;
+      font-size: 11.5px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      color: var(--text-muted);
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-weight: 600;
+      font-size: 11px;
+      padding: 1px 7px;
+      border-radius: 999px;
+    }
+
+    .status-pill.ok {
+      color: var(--ok);
+      background: var(--ok-soft);
+    }
+
+    .status-pill.err {
+      color: var(--err);
+      background: var(--err-soft);
+    }
+
+    .status-pill.running {
+      color: var(--warn);
+      background: var(--warn-soft);
+    }
+
+    .output-stream {
+      margin: 0;
+      padding: 10px 14px;
+      font-family: var(--font-mono);
+      font-size: 12.75px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-break: break-word;
+      overflow-x: auto;
+      max-height: 460px;
+      overflow-y: auto;
+    }
+
+    .output-stream.stdout {
+      color: #e6edf3;
+    }
+
+    .output-stream.stderr {
+      color: #ff948d;
+      background: rgba(248, 81, 73, 0.05);
+      border-top: 1px solid rgba(248, 81, 73, 0.14);
+    }
+
+    .output-stream.stderr.warn-only {
+      color: #e3b341;
+      background: rgba(210, 153, 34, 0.06);
+      border-top: 1px solid rgba(210, 153, 34, 0.16);
+    }
+
+    .output-empty {
+      padding: 9px 14px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-subtle);
+      font-style: italic;
+    }
+
+    /* Bottom quick-add bar */
+    .add-bar {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      padding: 8px 0;
+      opacity: 0.78;
+      transition: opacity 0.15s ease;
+    }
+
+    .add-bar:hover {
+      opacity: 1;
+    }
+
+    /* Hint footer */
+    .hint-bar {
+      text-align: center;
+      font-size: 12px;
+      color: var(--text-subtle);
+      margin-top: 4px;
+    }
+
+    kbd {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--text-muted);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      z-index: 100;
+      padding: 9px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: #1c212e;
+      color: var(--text);
+      font-size: 12.5px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .toast.ok { border-color: rgba(63, 185, 80, 0.5); }
+    .toast.err { border-color: rgba(248, 81, 73, 0.5); }
+
+    @media (max-width: 680px) {
+      .topbar { padding: 10px 12px; }
+      .notebook { padding: 14px 10px 60px; }
+      .nb-name-input { width: 100px; }
+      .toolbar-divider { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-group">
+      <div class="brand">
+        <span class="brand-badge">rs</span>
+        <span>rustbook</span>
+      </div>
+      <label class="nb-name-wrap" title="Notebook filename">
+        <input id="notebookName" class="nb-name-input" type="text" value="notebook" aria-label="Notebook filename" spellcheck="false" />
+        <span class="nb-ext">.rustnb.json</span>
+      </label>
+    </div>
+
+    <nav class="toolbar-actions" aria-label="Notebook actions">
+      <button id="addCodeBtn" type="button">+ Code</button>
+      <button id="addMdBtn" type="button">+ Markdown</button>
+      <button id="runAllBtn" type="button" class="primary">▶ Run All</button>
+      <span class="toolbar-divider" aria-hidden="true"></span>
+      <button id="resetBtn" type="button" title="Clear .rustbook_tmp workspace">Reset</button>
+      <button id="saveBtn" type="button" title="Save to server (.rustnb.json)">Save</button>
+      <button id="loadBtn" type="button" title="Load from server (.rustnb.json)">Load</button>
+      <span class="toolbar-divider" aria-hidden="true"></span>
+      <button id="downloadBtn" type="button" class="ghost" title="Download .rustnb.json">Export</button>
+      <button id="uploadBtn" type="button" class="ghost" title="Import .rustnb.json">Import</button>
+      <input id="fileInput" type="file" accept=".json,.rustnb.json" hidden />
+    </nav>
+  </header>
+
+  <main class="notebook">
+    <div id="cells" style="display:flex;flex-direction:column;gap:14px;"></div>
+
+    <div class="add-bar">
+      <button type="button" onclick="addCell('code')">+ Add Rust Cell</button>
+      <button type="button" onclick="addCell('markdown')">+ Add Markdown Cell</button>
+    </div>
+
+    <div class="hint-bar">
+      Press <kbd>Shift</kbd> + <kbd>Enter</kbd> to run a cell and advance · <kbd>Ctrl/Cmd</kbd> + <kbd>S</kbd> to save · First compile warms <code>.rustbook_tmp/target</code>
+    </div>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const STARTER_CELLS = [
+      {
+        id: "cell-welcome",
+        type: "markdown",
+        content: `# Welcome to rustbook
+
+A local-first notebook for writing and running **Rust** code right in your browser.
+
+- Click a **Markdown** cell (or double-click rendered text) to edit it.
+- Press **Shift + Enter** inside any cell to run it and move to the next cell.
+- Code cells run with \`cargo run\` inside \`.rustbook_tmp/\`. You can write a full \`fn main()\` or a quick snippet and it will be wrapped automatically.`,
+        preview: true,
+        output: null,
+        execCount: null,
+        running: false
+      },
+      {
+        id: "cell-hello",
+        type: "code",
+        content: `fn main() {
+    let language = "Rust";
+    let nums = [1, 2, 3, 4, 5];
+    let sum: i32 = nums.iter().sum();
+
+    println!("Hello, {language}! Sum of {nums:?} = {sum}");
+}`,
+        preview: false,
+        output: null,
+        execCount: null,
+        running: false
+      }
+    ];
+
+    let cells = structuredClone(STARTER_CELLS);
+    let nextExecNumber = 1;
+    let activeCellId = cells[1].id;
+    const editors = new Map();
+    let toastTimer = null;
+
+    function uid() {
+      return "cell-" + Math.random().toString(36).slice(2, 10);
+    }
+
+    function showToast(message, kind = "") {
+      const el = document.getElementById("toast");
+      el.textContent = message;
+      el.className = "toast show " + kind;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.className = "toast";
+      }, 2800);
+    }
+
+    function getNotebookName() {
+      const raw = document.getElementById("notebookName").value.trim();
+      return raw || "notebook";
+    }
+
+    function serializeNotebook() {
+      return {
+        version: 1,
+        language: "rust",
+        cells: cells.map((c) => ({
+          id: c.id,
+          type: c.type,
+          content: c.content
+        }))
+      };
+    }
+
+    function applyLoadedNotebook(data) {
+      if (!data || !Array.isArray(data.cells)) {
+        throw new Error("Notebook JSON must contain a 'cells' array.");
+      }
+      editors.clear();
+      cells = data.cells.map((c) => ({
+        id: typeof c.id === "string" ? c.id : uid(),
+        type: c.type === "markdown" ? "markdown" : "code",
+        content: typeof c.content === "string" ? c.content : "",
+        preview: c.type === "markdown",
+        output: null,
+        execCount: null,
+        running: false
+      }));
+      nextExecNumber = 1;
+      activeCellId = cells[0]?.id ?? null;
+      render();
+    }
+
+    function safeRenderMarkdown(el, markdownText) {
+      if (!markdownText.trim()) {
+        el.innerHTML = '<span class="md-empty">Empty markdown cell — click Edit or double-click to write.</span>';
+        return;
+      }
+
+      const rawHtml = typeof window.marked !== "undefined"
+        ? window.marked.parse(markdownText, { gfm: true, breaks: false })
+        : null;
+
+      if (rawHtml === null) {
+        el.textContent = markdownText;
+        return;
+      }
+
+      if ("setHTML" in Element.prototype) {
+        el.setHTML(rawHtml);
+      } else if (typeof window.DOMPurify !== "undefined") {
+        el.innerHTML = window.DOMPurify.sanitize(rawHtml);
+      } else {
+        el.textContent = markdownText;
+      }
+    }
+
+    function addCell(type, afterIndex = null) {
+      const cell = {
+        id: uid(),
+        type,
+        content: type === "code" ? `println!("Hello from cell!");` : "",
+        preview: false,
+        output: null,
+        execCount: null,
+        running: false
+      };
+
+      if (afterIndex === null || afterIndex < 0 || afterIndex >= cells.length) {
+        cells.push(cell);
+      } else {
+        cells.splice(afterIndex + 1, 0, cell);
+      }
+      activeCellId = cell.id;
+      render();
+      focusCell(cell.id);
+      return cell;
+    }
+
+    function deleteCell(id) {
+      if (cells.length === 1) {
+        showToast("Notebook needs at least one cell.", "err");
+        return;
+      }
+      const idx = cells.findIndex((c) => c.id === id);
+      if (idx === -1) return;
+      editors.delete(id);
+      cells.splice(idx, 1);
+      if (activeCellId === id) {
+        activeCellId = cells[Math.max(0, idx - 1)]?.id ?? null;
+      }
+      render();
+    }
+
+    function moveCell(id, delta) {
+      const idx = cells.findIndex((c) => c.id === id);
+      if (idx === -1) return;
+      const target = idx + delta;
+      if (target < 0 || target >= cells.length) return;
+      const [item] = cells.splice(idx, 1);
+      cells.splice(target, 0, item);
+      activeCellId = item.id;
+      render();
+      focusCell(item.id);
+    }
+
+    function toggleMarkdownMode(id) {
+      const cell = cells.find((c) => c.id === id);
+      if (!cell || cell.type !== "markdown") return;
+      cell.preview = !cell.preview;
+      activeCellId = id;
+      render();
+      if (!cell.preview) {
+        focusCell(id);
+      }
+    }
+
+    function focusCell(id) {
+      activeCellId = id;
+      const editor = editors.get(id);
+      if (editor && typeof editor.focus === "function") {
+        setTimeout(() => editor.focus(), 0);
+        return;
+      }
+      const textarea = document.querySelector(`[data-cell-id="${id}"] textarea`);
+      if (textarea) {
+        setTimeout(() => textarea.focus(), 0);
+      }
+    }
+
+    async function runCellAndAdvance(id, advance = true) {
+      const idx = cells.findIndex((c) => c.id === id);
+      if (idx === -1) return;
+      const cell = cells[idx];
+
+      if (cell.type === "markdown") {
+        cell.preview = true;
+        render();
+      } else {
+        await runCodeCell(cell);
+      }
+
+      if (advance) {
+        if (idx + 1 < cells.length) {
+          focusCell(cells[idx + 1].id);
+        } else {
+          addCell("code", idx);
+        }
+      }
+    }
+
+    async function runCodeCell(cell) {
+      const editor = editors.get(cell.id);
+      if (editor && typeof editor.getValue === "function") {
+        cell.content = editor.getValue();
+      }
+
+      cell.running = true;
+      cell.output = null;
+      updateCellOutputDOM(cell);
+
+      try {
+        const res = await fetch("/api/run", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ code: cell.content })
+        });
+        const data = await res.json();
+        cell.running = false;
+        cell.execCount = nextExecNumber++;
+        cell.output = {
+          stdout: data.stdout ?? "",
+          stderr: data.stderr ?? "",
+          success: Boolean(data.success),
+          duration_ms: typeof data.duration_ms === "number" ? data.duration_ms : null
+        };
+      } catch (err) {
+        cell.running = false;
+        cell.execCount = nextExecNumber++;
+        cell.output = {
+          stdout: "",
+          stderr: "Network error communicating with rustbook server: " + err.message,
+          success: false,
+          duration_ms: null
+        };
+      }
+
+      updateCellOutputDOM(cell);
+    }
+
+    async function runAllCells() {
+      const btn = document.getElementById("runAllBtn");
+      btn.disabled = true;
+      try {
+        for (const cell of cells) {
+          if (cell.type === "code") {
+            await runCodeCell(cell);
+          } else if (!cell.preview) {
+            cell.preview = true;
+          }
+        }
+        render();
+        showToast("Finished running all code cells.", "ok");
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function resetWorkspace() {
+      try {
+        const res = await fetch("/api/reset", { method: "POST" });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          throw new Error(data.message || "Reset failed.");
+        }
+        showToast(data.message || "Temporary workspace cleared.", "ok");
+      } catch (err) {
+        showToast("Reset error: " + err.message, "err");
+      }
+    }
+
+    async function saveNotebook() {
+      const name = getNotebookName();
+      try {
+        const res = await fetch("/api/save", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name, notebook: serializeNotebook() })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          throw new Error(data.message || "Save failed.");
+        }
+        showToast(data.message || `Saved ${name}.rustnb.json`, "ok");
+      } catch (err) {
+        showToast("Save error: " + err.message, "err");
+      }
+    }
+
+    async function loadNotebook() {
+      const name = getNotebookName();
+      try {
+        const res = await fetch(`/api/load?name=${encodeURIComponent(name)}`);
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          throw new Error(data.message || "Load failed.");
+        }
+        applyLoadedNotebook(data.notebook);
+        showToast(`Loaded ${data.path || name + ".rustnb.json"}`, "ok");
+      } catch (err) {
+        showToast(err.message, "err");
+      }
+    }
+
+    function downloadNotebook() {
+      const name = getNotebookName();
+      const blob = new Blob([JSON.stringify(serializeNotebook(), null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${name}.rustnb.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast(`Exported ${name}.rustnb.json`, "ok");
+    }
+
+    function buildOutputElement(cell) {
+      if (!cell.running && !cell.output) return null;
+
+      const wrap = document.createElement("div");
+      const statusClass = cell.running ? "running" : (cell.output.success ? "ok" : "err");
+      wrap.className = `cell-output ${statusClass}`;
+
+      const bar = document.createElement("div");
+      bar.className = "output-bar";
+
+      const left = document.createElement("div");
+      left.style.display = "flex";
+      left.style.alignItems = "center";
+      left.style.gap = "8px";
+
+      const pill = document.createElement("span");
+      pill.className = `status-pill ${statusClass}`;
+      pill.textContent = cell.running ? "Running…" : (cell.output.success ? "Success" : "Error");
+      left.appendChild(pill);
+
+      if (!cell.running && cell.output.duration_ms !== null) {
+        const time = document.createElement("span");
+        time.textContent = cell.output.duration_ms >= 1000
+          ? `${(cell.output.duration_ms / 1000).toFixed(2)}s`
+          : `${cell.output.duration_ms}ms`;
+        left.appendChild(time);
+      }
+
+      bar.appendChild(left);
+
+      if (!cell.running) {
+        const clearBtn = document.createElement("button");
+        clearBtn.type = "button";
+        clearBtn.className = "ghost";
+        clearBtn.textContent = "Clear";
+        clearBtn.onclick = () => {
+          cell.output = null;
+          updateCellOutputDOM(cell);
+        };
+        bar.appendChild(clearBtn);
+      }
+
+      wrap.appendChild(bar);
+
+      if (cell.running) {
+        const msg = document.createElement("div");
+        msg.className = "output-empty";
+        msg.textContent = "Compiling and executing with cargo run…";
+        wrap.appendChild(msg);
+        return wrap;
+      }
+
+      const hasStdout = cell.output.stdout.length > 0;
+      const hasStderr = cell.output.stderr.length > 0;
+
+      if (hasStdout) {
+        const pre = document.createElement("pre");
+        pre.className = "output-stream stdout";
+        pre.textContent = cell.output.stdout;
+        wrap.appendChild(pre);
+      }
+
+      if (hasStderr) {
+        const pre = document.createElement("pre");
+        pre.className = "output-stream stderr" + (cell.output.success ? " warn-only" : "");
+        pre.textContent = cell.output.stderr;
+        wrap.appendChild(pre);
+      }
+
+      if (!hasStdout && !hasStderr) {
+        const empty = document.createElement("div");
+        empty.className = "output-empty";
+        empty.textContent = cell.output.success
+          ? "(Program finished with no output)"
+          : "(Program exited with non-zero status and no output)";
+        wrap.appendChild(empty);
+      }
+
+      return wrap;
+    }
+
+    function updateCellOutputDOM(cell) {
+      const card = document.querySelector(`[data-cell-id="${cell.id}"]`);
+      if (!card) return;
+
+      const execEl = card.querySelector(".exec-count");
+      if (execEl) {
+        execEl.className = "exec-count " + (cell.running ? "running" : cell.output ? (cell.output.success ? "ok" : "err") : "");
+        execEl.textContent = cell.running ? "[*]" : (cell.execCount !== null ? `[${cell.execCount}]` : "[ ]");
+      }
+
+      const runBtn = card.querySelector(".cell-run-btn");
+      if (runBtn) {
+        runBtn.disabled = cell.running;
+        runBtn.textContent = cell.running ? "Running…" : "▶ Run";
+      }
+
+      const existing = card.querySelector(".cell-output");
+      if (existing) existing.remove();
+
+      const nextOut = buildOutputElement(cell);
+      if (nextOut) card.appendChild(nextOut);
+    }
+
+    function render() {
+      const container = document.getElementById("cells");
+      editors.clear();
+      container.innerHTML = "";
+
+      cells.forEach((cell, idx) => {
+        const card = document.createElement("section");
+        card.className = "cell" + (cell.id === activeCellId ? " active" : "");
+        card.dataset.cellId = cell.id;
+        card.addEventListener("mousedown", () => {
+          if (activeCellId !== cell.id) {
+            activeCellId = cell.id;
+            document.querySelectorAll(".cell.active").forEach((el) => el.classList.remove("active"));
+            card.classList.add("active");
+          }
+        });
+
+        // Header
+        const header = document.createElement("div");
+        header.className = "cell-header";
+
+        const meta = document.createElement("div");
+        meta.className = "cell-meta";
+
+        const exec = document.createElement("span");
+        exec.className = "exec-count " + (cell.running ? "running" : cell.output ? (cell.output.success ? "ok" : "err") : "");
+        exec.textContent = cell.type === "code"
+          ? (cell.running ? "[*]" : (cell.execCount !== null ? `[${cell.execCount}]` : "[ ]"))
+          : "MD";
+        meta.appendChild(exec);
+
+        const badge = document.createElement("span");
+        badge.className = "cell-badge " + (cell.type === "code" ? "rust" : "md");
+        badge.textContent = cell.type === "code" ? "Rust" : "Markdown";
+        meta.appendChild(badge);
+        header.appendChild(meta);
+
+        const controls = document.createElement("div");
+        controls.className = "cell-controls";
+
+        if (cell.type === "code") {
+          const runBtn = document.createElement("button");
+          runBtn.type = "button";
+          runBtn.className = "ghost cell-run-btn";
+          runBtn.disabled = cell.running;
+          runBtn.textContent = cell.running ? "Running…" : "▶ Run";
+          runBtn.title = "Run cell (Shift + Enter)";
+          runBtn.onclick = () => runCellAndAdvance(cell.id, false);
+          controls.appendChild(runBtn);
+        } else {
+          const toggleBtn = document.createElement("button");
+          toggleBtn.type = "button";
+          toggleBtn.className = "ghost";
+          toggleBtn.textContent = cell.preview ? "Edit" : "Preview";
+          toggleBtn.onclick = () => toggleMarkdownMode(cell.id);
+          controls.appendChild(toggleBtn);
+        }
+
+        const upBtn = document.createElement("button");
+        upBtn.type = "button";
+        upBtn.className = "ghost";
+        upBtn.textContent = "↑";
+        upBtn.title = "Move up";
+        upBtn.disabled = idx === 0;
+        upBtn.onclick = () => moveCell(cell.id, -1);
+        controls.appendChild(upBtn);
+
+        const downBtn = document.createElement("button");
+        downBtn.type = "button";
+        downBtn.className = "ghost";
+        downBtn.textContent = "↓";
+        downBtn.title = "Move down";
+        downBtn.disabled = idx === cells.length - 1;
+        downBtn.onclick = () => moveCell(cell.id, 1);
+        controls.appendChild(downBtn);
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "ghost danger";
+        delBtn.textContent = "Delete";
+        delBtn.title = "Delete cell";
+        delBtn.onclick = () => deleteCell(cell.id);
+        controls.appendChild(delBtn);
+
+        header.appendChild(controls);
+        card.appendChild(header);
+
+        // Body
+        const body = document.createElement("div");
+        body.className = "cell-body";
+
+        if (cell.type === "code") {
+          const textarea = document.createElement("textarea");
+          textarea.value = cell.content;
+          textarea.className = "fallback-editor";
+          body.appendChild(textarea);
+          card.appendChild(body);
+          container.appendChild(card);
+
+          if (typeof window.CodeMirror !== "undefined") {
+            const cm = window.CodeMirror.fromTextArea(textarea, {
+              mode: "rust",
+              lineNumbers: true,
+              indentUnit: 4,
+              tabSize: 4,
+              indentWithTabs: false,
+              matchBrackets: true,
+              autoCloseBrackets: true,
+              viewportMargin: Infinity,
+              extraKeys: {
+                "Shift-Enter": () => runCellAndAdvance(cell.id, true),
+                "Tab": (instance) => {
+                  if (instance.somethingSelected()) {
+                    instance.indentSelection("add");
+                  } else {
+                    instance.replaceSelection("    ", "end");
+                  }
+                }
+              }
+            });
+            cm.on("change", (instance) => {
+              cell.content = instance.getValue();
+            });
+            editors.set(cell.id, cm);
+          } else {
+            textarea.addEventListener("input", () => {
+              cell.content = textarea.value;
+            });
+            textarea.addEventListener("keydown", (e) => {
+              if (e.key === "Enter" && e.shiftKey) {
+                e.preventDefault();
+                runCellAndAdvance(cell.id, true);
+              }
+            });
+          }
+
+          const outEl = buildOutputElement(cell);
+          if (outEl) card.appendChild(outEl);
+        } else {
+          if (cell.preview) {
+            const preview = document.createElement("div");
+            preview.className = "md-preview";
+            preview.title = "Double-click to edit";
+            safeRenderMarkdown(preview, cell.content);
+            preview.addEventListener("dblclick", () => toggleMarkdownMode(cell.id));
+            body.appendChild(preview);
+          } else {
+            const textarea = document.createElement("textarea");
+            textarea.className = "md-editor";
+            textarea.value = cell.content;
+            textarea.placeholder = "Write Markdown here… Press Shift + Enter to preview.";
+            textarea.addEventListener("input", () => {
+              cell.content = textarea.value;
+              textarea.style.height = "auto";
+              textarea.style.height = Math.max(96, textarea.scrollHeight) + "px";
+            });
+            textarea.addEventListener("keydown", (e) => {
+              if (e.key === "Enter" && e.shiftKey) {
+                e.preventDefault();
+                runCellAndAdvance(cell.id, true);
+              }
+            });
+            body.appendChild(textarea);
+            setTimeout(() => {
+              textarea.style.height = "auto";
+              textarea.style.height = Math.max(96, textarea.scrollHeight) + "px";
+            }, 0);
+          }
+          card.appendChild(body);
+          container.appendChild(card);
+        }
+      });
+    }
+
+    // Wire toolbar controls
+    document.getElementById("addCodeBtn").addEventListener("click", () => addCell("code"));
+    document.getElementById("addMdBtn").addEventListener("click", () => addCell("markdown"));
+    document.getElementById("runAllBtn").addEventListener("click", runAllCells);
+    document.getElementById("resetBtn").addEventListener("click", resetWorkspace);
+    document.getElementById("saveBtn").addEventListener("click", saveNotebook);
+    document.getElementById("loadBtn").addEventListener("click", loadNotebook);
+    document.getElementById("downloadBtn").addEventListener("click", downloadNotebook);
+
+    const fileInput = document.getElementById("fileInput");
+    document.getElementById("uploadBtn").addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const parsed = JSON.parse(text);
+        applyLoadedNotebook(parsed);
+        const cleanName = file.name.replace(/\.rustnb\.json$|\.json$/i, "");
+        if (cleanName) {
+          document.getElementById("notebookName").value = cleanName;
+        }
+        showToast(`Imported ${file.name}`, "ok");
+      } catch (err) {
+        showToast("Import error: " + err.message, "err");
+      } finally {
+        fileInput.value = "";
+      }
+    });
+
+    // Ctrl/Cmd + S shortcut
+    window.addEventListener("keydown", (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        saveNotebook();
+      }
+    });
+
+    render();
+  </script>
+</body>
+</html>
